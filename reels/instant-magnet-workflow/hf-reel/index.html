@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>Magnet-Me — The Instant Magnet Experience</title>
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      :root {
+        --ink: #0e0f13;
+        --ink2: #16171d;
+        --panel: #1d1f27;
+        --cream: #f7f2e9;
+        --coral: #ff5a3c;
+        --gold: #ffc24b;
+        --pink: #ff88a6;
+        --muted: #9a94a6;
+        --line: rgba(247,242,233,0.14);
+        --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+      body { font-family: var(--sans); color: var(--cream); -webkit-font-smoothing: antialiased; }
+
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+
+      /* ---------- Persistent background (NOT a clip) ---------- */
+      #bg { position: absolute; inset: 0; z-index: 0; background: var(--ink); }
+      #glow {
+        position: absolute; left: 50%; top: 42%;
+        width: 1500px; height: 1500px; margin-left: -750px; margin-top: -750px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 50%, var(--coral) 0%, rgba(255,90,60,0.0) 62%);
+        opacity: 0.4; filter: blur(6px);
+      }
+      #glow2 {
+        position: absolute; left: 50%; top: 70%;
+        width: 1100px; height: 1100px; margin-left: -550px; margin-top: -550px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 50%, var(--gold) 0%, rgba(255,194,75,0.0) 60%);
+        opacity: 0.16; filter: blur(10px);
+      }
+      .bokeh { position: absolute; border-radius: 50%; background: var(--cream); opacity: 0.10; filter: blur(1px); }
+
+      /* ---------- Scenes (clips) ---------- */
+      .scene { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: transparent; }
+      .scene-inner { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 150px 90px 220px; }
+
+      .kicker { font-size: 30px; font-weight: 800; letter-spacing: 8px; text-transform: uppercase; color: var(--coral); margin-bottom: 26px; }
+      .kicker.gold { color: var(--gold); }
+      .headline { font-size: 118px; line-height: 0.94; font-weight: 900; letter-spacing: -3px; text-transform: uppercase; text-align: center; text-shadow: 0 4px 30px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.5); }
+      .headline .ln { display: block; overflow: hidden; }
+      .headline em { font-style: normal; color: var(--coral); }
+      .headline em.gold { color: var(--gold); }
+      .sub { margin-top: 34px; font-size: 34px; font-weight: 600; color: var(--muted); letter-spacing: 0.5px; text-align: center; }
+
+      .stage { position: relative; width: 820px; height: 720px; display: grid; place-items: center; margin-bottom: 20px; }
+
+      /* ---------- Magnet card / guest photo motif ---------- */
+      .mag { position: relative; background: #fff; border-radius: 22px; padding: 12px 12px 34px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
+      .mag .photo { position: relative; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: linear-gradient(155deg, var(--g1, #ffcf9a), var(--g2, #ff7d9e)); }
+      .mag .photo svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+      .mag .clipnub { position: absolute; top: -14px; left: 50%; width: 60px; height: 22px; margin-left: -30px; border-radius: 8px; background: var(--coral); box-shadow: 0 4px 10px rgba(0,0,0,0.35); }
+      .mag .label { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 16px; }
+      .mag .label b { display: block; height: 6px; width: 60%; margin: 0 auto 5px; border-radius: 3px; background: rgba(14,15,19,0.18); }
+      .mag .label i { display: block; height: 4px; width: 34%; margin: 0 auto; border-radius: 3px; background: rgba(14,15,19,0.12); }
+
+      .m-coral { --g1: #ffd0a2; --g2: #ff6f8f; }
+      .m-gold  { --g1: #ffe0a0; --g2: #ff9f5a; }
+      .m-pink  { --g1: #ffc6da; --g2: #b98cff; }
+      .m-teal  { --g1: #a8ecd7; --g2: #4bb0c9; }
+
+      /* ---------- Devices ---------- */
+      .device { position: relative; }
+
+      /* Camera */
+      .cam { width: 340px; height: 236px; background: linear-gradient(180deg,#23252e,#15161c); border-radius: 30px; position: relative; box-shadow: 0 30px 60px rgba(0,0,0,0.5); border: 2px solid rgba(247,242,233,0.06); }
+      .cam .lens { position: absolute; left: 50%; top: 52%; width: 138px; height: 138px; margin-left: -69px; margin-top: -60px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a4d5a, #0c0d11 70%); border: 8px solid #2c2e37; }
+      .cam .lens::after { content: ""; position: absolute; left: 30%; top: 26%; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.35); filter: blur(2px); }
+      .cam .hump { position: absolute; left: 50%; top: -26px; width: 120px; height: 34px; margin-left: -60px; background: #1b1d24; border-radius: 12px 12px 0 0; }
+      .cam .flashbulb { position: absolute; left: 34px; top: 22px; width: 30px; height: 22px; border-radius: 6px; background: #33353f; }
+      .cam .rec { position: absolute; right: 30px; top: 26px; width: 16px; height: 16px; border-radius: 50%; background: var(--coral); }
+
+      /* Flash burst */
+      .burst { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; }
+      .ring { position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin-left: -120px; margin-top: -120px; border-radius: 50%; border: 6px solid var(--cream); opacity: 0; }
+      .ray { position: absolute; left: 50%; top: 50%; width: 8px; height: 120px; margin-left: -4px; margin-top: -60px; background: linear-gradient(var(--gold), rgba(255,194,75,0)); border-radius: 4px; transform-origin: 50% 100%; opacity: 0; }
+
+      /* Laptop */
+      .laptop { width: 520px; }
+      .laptop .screen { width: 520px; height: 330px; background: #0b0c10; border: 12px solid #1c1e26; border-radius: 20px 20px 0 0; position: relative; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+      .laptop .base { width: 620px; height: 26px; margin-left: -50px; background: linear-gradient(180deg,#2a2c35,#15161c); border-radius: 0 0 22px 22px; position: relative; }
+      .laptop .base .notch { position: absolute; left: 50%; top: 0; width: 120px; height: 8px; margin-left: -60px; background: #0d0e12; border-radius: 0 0 8px 8px; }
+      .laptop .editphoto { position: absolute; left: 26px; top: 26px; width: 260px; height: 260px; border-radius: 12px; overflow: hidden; }
+      .crop { position: absolute; width: 26px; height: 26px; border: 5px solid var(--gold); }
+      .crop.tl { left: 20px; top: 20px; border-right: 0; border-bottom: 0; }
+      .crop.tr { right: 200px; top: 20px; border-left: 0; border-bottom: 0; }
+      .crop.bl { left: 20px; bottom: 40px; border-right: 0; border-top: 0; }
+      .crop.br { right: 200px; bottom: 40px; border-left: 0; border-top: 0; }
+      .sliders { position: absolute; right: 26px; top: 40px; width: 172px; display: flex; flex-direction: column; gap: 34px; }
+      .slider { position: relative; height: 8px; border-radius: 4px; background: rgba(247,242,233,0.14); }
+      .slider .fill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; border-radius: 4px; background: var(--coral); transform-origin: left; }
+      .slider .knob { position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; margin-left: -11px; left: 30%; border-radius: 50%; background: var(--cream); box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+      .slider .tag { position: absolute; left: 0; top: -26px; font-size: 15px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+
+      /* Printer */
+      .printer { width: 500px; height: 300px; background: linear-gradient(180deg,#23252e,#141519); border-radius: 26px; position: relative; box-shadow: 0 30px 60px rgba(0,0,0,0.5); border: 2px solid rgba(247,242,233,0.05); }
+      .printer .top { position: absolute; left: 40px; right: 40px; top: 34px; height: 70px; background: #0e0f13; border-radius: 12px; }
+      .printer .led { position: absolute; right: 44px; top: 50px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 16px var(--gold); }
+      .printer .slot { position: absolute; left: 60px; right: 60px; bottom: 44px; height: 16px; background: #050506; border-radius: 8px; box-shadow: inset 0 3px 8px rgba(0,0,0,0.8); }
+      .printout { position: absolute; left: 50%; bottom: -6px; width: 260px; height: 300px; margin-left: -130px; }
+      .sheen { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.85) 48%, rgba(255,255,255,0) 66%); opacity: 0; }
+
+      /* Guillotine trimmer */
+      .trimmer { position: relative; width: 620px; height: 440px; }
+      .trimmer .board { position: absolute; left: 0; bottom: 40px; width: 620px; height: 130px; background: linear-gradient(180deg,#2a2c35,#181920); border-radius: 18px; box-shadow: 0 24px 50px rgba(0,0,0,0.5); }
+      .trimmer .ruler { position: absolute; left: 20px; right: 20px; top: 16px; height: 8px; background: repeating-linear-gradient(90deg, var(--line) 0 2px, transparent 2px 34px); }
+      .trimmer .hinge { position: absolute; left: 66px; bottom: 150px; width: 34px; height: 34px; border-radius: 50%; background: var(--coral); z-index: 5; box-shadow: 0 0 0 6px rgba(255,90,60,0.2); }
+      .trimmer .blade { position: absolute; left: 74px; bottom: 158px; width: 470px; height: 26px; transform-origin: 8px 50%; }
+      .trimmer .blade .arm { width: 100%; height: 14px; margin-top: 6px; background: linear-gradient(90deg,#c9ccd6,#8b8e99); border-radius: 8px; }
+      .trimmer .blade .handle { position: absolute; right: -6px; top: -6px; width: 44px; height: 26px; background: var(--gold); border-radius: 8px; }
+      .trimmer .stock { position: absolute; left: 210px; bottom: 90px; }
+      .offcut { position: absolute; left: 430px; bottom: 92px; width: 60px; height: 150px; background: linear-gradient(155deg,#ffd0a2,#ff6f8f); border-radius: 4px; box-shadow: 0 8px 18px rgba(0,0,0,0.3); }
+
+      /* Board grid */
+      .board-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: 640px; }
+      .board-grid .mag { width: 100%; }
+
+      .cursor { position: absolute; width: 92px; height: 92px; z-index: 40; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.5)); opacity: 0; }
+      .halo { position: absolute; width: 210px; height: 210px; border-radius: 26px; border: 5px solid var(--gold); opacity: 0; box-shadow: 0 0 40px rgba(255,194,75,0.4); }
+
+      /* Fridge / end */
+      .fridge { position: absolute; left: 50%; top: 42%; width: 540px; height: 560px; margin-left: -270px; margin-top: -280px; background: linear-gradient(160deg,#eef0f2,#cdd2d8); border-radius: 40px; box-shadow: 0 30px 70px rgba(0,0,0,0.5); }
+      .fridge .seam { position: absolute; left: 0; right: 0; top: 46%; height: 8px; background: rgba(14,15,19,0.08); }
+      .fridge .handle { position: absolute; right: 40px; top: 60px; width: 16px; height: 220px; border-radius: 8px; background: #aab0b8; }
+      .fridge .handle.low { top: auto; bottom: 60px; height: 200px; }
+
+      .lockup { display: flex; flex-direction: column; align-items: center; background: rgba(14,15,19,0.78); border-radius: 30px; padding: 44px 66px 50px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+      .wordmark { font-size: 76px; font-weight: 900; letter-spacing: 2px; color: var(--cream); }
+      .wordmark .dot { color: var(--coral); }
+      .tagline { margin-top: 14px; font-size: 30px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+      .cta { margin-top: 40px; padding: 22px 46px; border-radius: 999px; background: var(--coral); color: #180a06; font-size: 34px; font-weight: 900; letter-spacing: 1px; box-shadow: 0 18px 40px rgba(255,90,60,0.4); }
+
+      /* ---------- Persistent overlay (NOT a clip) ---------- */
+      #overlay { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+      #overlay .vignette { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%); }
+      #overlay .grain { position: absolute; inset: 0; opacity: 0.06; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
+      #overlay .progress { position: absolute; left: 0; top: 0; width: 100%; height: 8px; background: rgba(247,242,233,0.10); }
+      #overlay #pbar { position: absolute; left: 0; top: 0; height: 100%; width: 100%; transform-origin: left center; background: linear-gradient(90deg, var(--coral), var(--gold)); }
+      #overlay .brandtag { position: absolute; left: 52px; top: 44px; font-size: 30px; font-weight: 900; letter-spacing: 4px; color: var(--cream); opacity: 0.92; }
+      #overlay .brandtag .dot { color: var(--coral); }
+      #overlay .handle-hint { position: absolute; right: 52px; top: 46px; font-size: 24px; font-weight: 700; letter-spacing: 2px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="40">
+
+      <!-- Persistent background -->
+      <div id="bg">
+        <div id="glow"></div>
+        <div id="glow2"></div>
+        <div class="bokeh" id="bk1" style="left:140px; top:360px; width:70px; height:70px;"></div>
+        <div class="bokeh" id="bk2" style="left:820px; top:300px; width:120px; height:120px;"></div>
+        <div class="bokeh" id="bk3" style="left:900px; top:1180px; width:80px; height:80px;"></div>
+        <div class="bokeh" id="bk4" style="left:110px; top:1320px; width:150px; height:150px;"></div>
+        <div class="bokeh" id="bk5" style="left:520px; top:1560px; width:60px; height:60px;"></div>
+      </div>
+
+      <!-- ================= SCENE 1 — OPEN / WE COME TO YOU ================= -->
+      <section id="s1" class="scene clip" data-start="0" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker" id="s1-kick">The live photo magnet experience</div>
+          <div class="stage" style="height:420px">
+            <div class="device cam" id="s1-cam">
+              <div class="hump"></div>
+              <div class="flashbulb"></div>
+              <div class="rec"></div>
+              <div class="lens"></div>
+            </div>
+            <div class="burst" id="s1-burst">
+              <div class="ring" id="s1-ring"></div>
+              <div class="ray" style="transform: rotate(0deg)"></div>
+              <div class="ray" style="transform: rotate(60deg)"></div>
+              <div class="ray" style="transform: rotate(120deg)"></div>
+              <div class="ray" style="transform: rotate(180deg)"></div>
+              <div class="ray" style="transform: rotate(240deg)"></div>
+              <div class="ray" style="transform: rotate(300deg)"></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s1-head">
+            <span class="ln"><span class="w">We come</span></span>
+            <span class="ln"><span class="w"><em>to you.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 2 — ENGAGE / ROAMING ================= -->
+      <section id="s2" class="scene clip" data-start="5" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker">We work the room</div>
+          <div class="stage" style="height:520px">
+            <div class="device cam" id="s2-cam" style="width:230px;height:160px;z-index:6">
+              <div class="hump"></div><div class="rec"></div>
+              <div class="lens" style="width:96px;height:96px;margin-left:-48px;margin-top:-42px"></div>
+            </div>
+            <div class="mag m-coral" id="s2-g1" style="position:absolute;left:60px;top:40px;width:190px;height:224px"><span class="clipnub"></span><div class="photo" style="height:170px"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.92)"><circle cx="50" cy="46" r="20"/><path d="M12 120 Q50 66 88 120 Z"/></g></svg></div><div class="label"><b></b><i></i></div></div>
+            <div class="mag m-gold" id="s2-g2" style="position:absolute;right:50px;top:70px;width:190px;height:224px"><span class="clipnub"></span><div class="photo" style="height:170px"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.92)"><circle cx="50" cy="46" r="20"/><path d="M12 120 Q50 66 88 120 Z"/></g></svg></div><div class="label"><b></b><i></i></div></div>
+            <div class="mag m-pink" id="s2-g3" style="position:absolute;left:290px;bottom:20px;width:200px;height:236px"><span class="clipnub"></span><div class="photo" style="height:182px"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.92)"><circle cx="50" cy="46" r="20"/><path d="M12 120 Q50 66 88 120 Z"/></g></svg></div><div class="label"><b></b><i></i></div></div>
+          </div>
+          <h1 class="headline" id="s2-head" style="font-size:100px">
+            <span class="ln"><span class="w"><em>Roaming.</em></span></span>
+            <span class="ln"><span class="w">No booth.</span></span>
+            <span class="ln"><span class="w">No queue.</span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 3 — EDIT ON THE SPOT ================= -->
+      <section id="s3" class="scene clip" data-start="10" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker gold">On the spot</div>
+          <div class="stage" style="height:480px">
+            <div class="device laptop" id="s3-laptop">
+              <div class="screen">
+                <div class="mag m-coral editphoto" style="padding:0;border-radius:12px;box-shadow:none">
+                  <div class="photo" style="height:100%"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.92)"><circle cx="50" cy="46" r="20"/><path d="M12 120 Q50 66 88 120 Z"/></g></svg></div>
+                </div>
+                <div class="crop tl" id="s3-c1"></div><div class="crop tr" id="s3-c2"></div>
+                <div class="crop bl" id="s3-c3"></div><div class="crop br" id="s3-c4"></div>
+                <div class="sliders">
+                  <div class="slider"><span class="tag">Light</span><div class="fill" id="s3-f1"></div><div class="knob" id="s3-k1"></div></div>
+                  <div class="slider"><span class="tag">Warmth</span><div class="fill" id="s3-f2" style="background:var(--gold)"></div><div class="knob" id="s3-k2"></div></div>
+                  <div class="slider"><span class="tag">Crop</span><div class="fill" id="s3-f3" style="background:var(--pink)"></div><div class="knob" id="s3-k3"></div></div>
+                </div>
+              </div>
+              <div class="base"><span class="notch"></span></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s3-head" style="font-size:104px">
+            <span class="ln"><span class="w">Shot. Edited.</span></span>
+            <span class="ln"><span class="w"><em class="gold">On the spot.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 4 — PRINT (REVEAL) ================= -->
+      <section id="s4" class="scene clip" data-start="15" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker gold">The reveal</div>
+          <div class="stage" style="height:540px">
+            <div class="device printer" id="s4-printer">
+              <div class="top"></div><div class="led" id="s4-led"></div>
+              <div class="slot"></div>
+            </div>
+            <div class="mag m-gold printout" id="s4-print"><span class="clipnub"></span>
+              <div class="photo" style="height:240px"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.94)"><circle cx="38" cy="44" r="16"/><path d="M6 120 Q38 74 70 120 Z"/><circle cx="70" cy="50" r="14"/><path d="M44 120 Q72 82 98 120 Z"/></g></svg></div>
+              <div class="label"><b></b><i></i></div>
+              <div class="sheen" id="s4-sheen"></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s4-head" style="font-size:120px">
+            <span class="ln"><span class="w">Printed</span></span>
+            <span class="ln"><span class="w"><em class="gold">in minutes.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 5 — CUT ================= -->
+      <section id="s5" class="scene clip" data-start="20" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker">Trimmed clean</div>
+          <div class="stage" style="height:520px">
+            <div class="trimmer" id="s5-trim">
+              <div class="board"><div class="ruler"></div></div>
+              <div class="mag m-gold stock" style="width:220px;height:150px;padding:8px"><div class="photo" style="height:110px"><svg viewBox="0 0 120 90"><g fill="rgba(255,255,255,0.92)"><circle cx="60" cy="40" r="18"/><path d="M20 90 Q60 52 100 90 Z"/></g></svg></div></div>
+              <div class="offcut" id="s5-offcut"></div>
+              <div class="hinge"></div>
+              <div class="blade" id="s5-blade"><div class="arm"></div><div class="handle"></div></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s5-head" style="font-size:128px">
+            <span class="ln"><span class="w">Cut to</span></span>
+            <span class="ln"><span class="w"><em>size.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 6 — BOARD ================= -->
+      <section id="s6" class="scene clip" data-start="25" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker gold">The magnet board</div>
+          <div class="stage" style="height:560px">
+            <div class="board-grid" id="s6-grid">
+              <div class="mag m-coral bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-gold bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-pink bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-teal bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-coral bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-gold bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-pink bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-teal bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-coral bt" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s6-head" style="font-size:100px">
+            <span class="ln"><span class="w">A wall of</span></span>
+            <span class="ln"><span class="w"><em class="gold">keepsakes.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 7 — COLLECT ================= -->
+      <section id="s7" class="scene clip" data-start="30" data-duration="5" data-track-index="1">
+        <div class="scene-inner">
+          <div class="kicker">Guests collect</div>
+          <div class="stage" style="height:560px">
+            <div class="board-grid" id="s7-grid">
+              <div class="mag m-coral" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-gold" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-pink" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-teal" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-coral" id="s7-pick" style="height:150px;z-index:30"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.95)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-gold" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-pink" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-teal" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+              <div class="mag m-coral" style="height:150px"><div class="photo"><svg viewBox="0 0 100 90"><g fill="rgba(255,255,255,0.9)"><circle cx="50" cy="36" r="16"/><path d="M16 90 Q50 52 84 90 Z"/></g></svg></div></div>
+            </div>
+            <div class="halo" id="s7-halo"></div>
+            <svg class="cursor" id="s7-cursor" viewBox="0 0 50 50"><path d="M4 2 L4 40 L14 30 L20 46 L27 43 L21 27 L34 27 Z" fill="#f7f2e9" stroke="#0e0f13" stroke-width="2" stroke-linejoin="round"/></svg>
+          </div>
+          <h1 class="headline" id="s7-head" style="font-size:104px">
+            <span class="ln"><span class="w">They find</span></span>
+            <span class="ln"><span class="w"><em>themselves.</em></span></span>
+          </h1>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 8 — PAYOFF / END CARD ================= -->
+      <section id="s8" class="scene clip" data-start="35" data-duration="5" data-track-index="1">
+        <div class="scene-inner" style="padding-top:120px">
+          <div class="stage" id="s8-stage" style="height:640px">
+            <div class="fridge" id="s8-fridge"><div class="handle"></div><div class="handle low"></div><div class="seam"></div></div>
+            <div class="mag m-coral" id="s8-mag" style="position:absolute;left:50%;top:44%;width:300px;height:352px;margin-left:-150px;margin-top:-176px;z-index:5"><span class="clipnub"></span>
+              <div class="photo" style="height:270px"><svg viewBox="0 0 100 120"><g fill="rgba(255,255,255,0.95)"><circle cx="38" cy="44" r="16"/><path d="M6 120 Q38 74 70 120 Z"/><circle cx="70" cy="50" r="14"/><path d="M44 120 Q72 82 98 120 Z"/></g></svg></div>
+              <div class="label"><b></b><i></i></div>
+            </div>
+          </div>
+          <h1 class="headline" id="s8-cap" style="font-size:70px;margin-top:-30px">
+            <span class="ln"><span class="w">It goes on the fridge.</span></span>
+            <span class="ln"><span class="w"><em>It stays there.</em></span></span>
+          </h1>
+          <div class="lockup" id="s8-lockup" style="margin-top:44px">
+            <div class="wordmark">MAGNET<span class="dot">·</span>ME</div>
+            <div class="tagline">The live photo magnet experience</div>
+            <div class="cta" id="s8-cta">DM us your date</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Persistent overlay -->
+      <div id="overlay">
+        <div class="vignette"></div>
+        <div class="grain"></div>
+        <div class="progress"><div id="pbar"></div></div>
+        <div class="brandtag">MAGNET<span class="dot">·</span>ME</div>
+        <div class="handle-hint">MELBOURNE</div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const S = [0, 5, 10, 15, 20, 25, 30, 35];
+
+      /* ---- Persistent: progress bar ---- */
+      tl.fromTo("#pbar", { scaleX: 0 }, { scaleX: 1, duration: 40, ease: "none" }, 0);
+
+      /* ---- Persistent: background glow shifts per beat ---- */
+      const beats = ["#ff5a3c","#ff7a3c","#ffab4b","#ffc24b","#ff8a4b","#ff6f8f","#ff5a3c","#ffc24b"];
+      beats.forEach((c, i) => {
+        tl.to("#glow", { backgroundColor: c, duration: 1.4, ease: "sine.inOut" }, S[i]);
+      });
+      tl.to("#glow", { scale: 1.08, duration: 20, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+      tl.to("#glow2", { scale: 1.12, x: 40, duration: 20, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+
+      /* ---- Persistent: bokeh drift (finite) ---- */
+      [["#bk1",30,-40],["#bk2",-30,50],["#bk3",40,-30],["#bk4",-20,-50],["#bk5",26,40]].forEach(function (t) {
+        tl.to(t[0], { x: t[1], y: t[2], duration: 20, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+      });
+
+      /* ============ SCENE 1 ============ */
+      tl.from("#s1-kick", { y: 24, opacity: 0, duration: 0.5, ease: "power2.out" }, S[0] + 0.15);
+      tl.from("#s1-cam", { x: -420, rotation: -8, opacity: 0, duration: 0.7, ease: "power3.out" }, S[0] + 0.25);
+      tl.set("#s1-ring", { opacity: 0, scale: 0.2 }, S[0] + 1.05);
+      tl.to("#s1-ring", { opacity: 0.9, duration: 0.08 }, S[0] + 1.1);
+      tl.to("#s1-ring", { scale: 1.7, opacity: 0, duration: 0.55, ease: "power2.out", overwrite: "auto" }, S[0] + 1.18);
+      tl.fromTo("#s1-burst .ray", { opacity: 0, scaleY: 0.2 }, { opacity: 0.8, scaleY: 1, duration: 0.12, stagger: 0.01 }, S[0] + 1.12);
+      tl.to("#s1-burst .ray", { opacity: 0, duration: 0.4, ease: "power2.out" }, S[0] + 1.3);
+      tl.to("#s1-cam", { scale: 1.04, duration: 0.1, yoyo: true, repeat: 1 }, S[0] + 1.1);
+      tl.from("#s1-head .ln:nth-child(1) .w", { yPercent: 120, opacity: 0, duration: 0.6, ease: "power4.out" }, S[0] + 1.25);
+      tl.from("#s1-head .ln:nth-child(2) .w", { yPercent: 120, opacity: 0, duration: 0.6, ease: "power4.out" }, S[0] + 1.45);
+      tl.to("#s1-cam", { y: -18, duration: 2.0, ease: "sine.inOut" }, S[0] + 1.6);
+      tl.to("#s1-head", { y: -20, opacity: 0, duration: 0.35, ease: "power2.in" }, S[0] + 4.65);
+      tl.to("#s1-cam", { scale: 0.9, opacity: 0, duration: 0.35, ease: "power2.in" }, S[0] + 4.65);
+      tl.set("#s1-head", { opacity: 0 }, 5.0);
+      tl.set("#s1-cam", { opacity: 0 }, 5.0);
+
+      /* ============ SCENE 2 ============ */
+      tl.from("#s2 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[1] + 0.1);
+      tl.from("#s2-cam", { scale: 0.6, opacity: 0, duration: 0.5, ease: "back.out(1.6)" }, S[1] + 0.2);
+      tl.from("#s2-g1", { scale: 0.4, opacity: 0, y: 30, duration: 0.5, ease: "back.out(1.7)" }, S[1] + 0.45);
+      tl.from("#s2-g2", { scale: 0.4, opacity: 0, y: 30, duration: 0.5, ease: "back.out(1.7)" }, S[1] + 0.65);
+      tl.from("#s2-g3", { scale: 0.4, opacity: 0, y: 30, duration: 0.5, ease: "back.out(1.7)" }, S[1] + 0.85);
+      tl.from("#s2-head .ln:nth-child(1) .w", { xPercent: -8, opacity: 0, duration: 0.4, ease: "power3.out" }, S[1] + 1.2);
+      tl.from("#s2-head .ln:nth-child(2) .w", { xPercent: -8, opacity: 0, duration: 0.4, ease: "power3.out" }, S[1] + 1.4);
+      tl.from("#s2-head .ln:nth-child(3) .w", { xPercent: -8, opacity: 0, duration: 0.4, ease: "power3.out" }, S[1] + 1.6);
+      tl.to(["#s2-g1","#s2-g2","#s2-g3"], { y: "-=14", duration: 1.8, yoyo: true, repeat: 1, ease: "sine.inOut", stagger: 0.1 }, S[1] + 1.8);
+      tl.to("#s2 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[1] + 4.68);
+      tl.set("#s2 .scene-inner", { opacity: 0 }, 10.0);
+
+      /* ============ SCENE 3 ============ */
+      tl.from("#s3 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[2] + 0.1);
+      tl.from("#s3-laptop", { y: 70, opacity: 0, duration: 0.55, ease: "power3.out" }, S[2] + 0.2);
+      tl.from(["#s3-c1","#s3-c2","#s3-c3","#s3-c4"], { scale: 0.2, opacity: 0, duration: 0.35, ease: "back.out(2)", stagger: 0.06 }, S[2] + 0.7);
+      tl.fromTo("#s3-f1", { scaleX: 0.3 }, { scaleX: 0.8, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.0);
+      tl.fromTo("#s3-k1", { x: 0 }, { x: 86, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.0);
+      tl.fromTo("#s3-f2", { scaleX: 0.3 }, { scaleX: 0.62, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.2);
+      tl.fromTo("#s3-k2", { x: 0 }, { x: 55, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.2);
+      tl.fromTo("#s3-f3", { scaleX: 0.3 }, { scaleX: 0.5, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.4);
+      tl.fromTo("#s3-k3", { x: 0 }, { x: 34, duration: 0.6, ease: "power2.inOut" }, S[2] + 1.4);
+      tl.from("#s3-head .ln:nth-child(1) .w", { yPercent: 120, opacity: 0, duration: 0.55, ease: "power4.out" }, S[2] + 1.6);
+      tl.from("#s3-head .ln:nth-child(2) .w", { yPercent: 120, opacity: 0, duration: 0.55, ease: "power4.out" }, S[2] + 1.8);
+      tl.to("#s3-laptop", { y: -10, duration: 1.6, ease: "sine.inOut" }, S[2] + 2.2);
+      tl.to("#s3 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[2] + 4.68);
+      tl.set("#s3 .scene-inner", { opacity: 0 }, 15.0);
+
+      /* ============ SCENE 4 — REVEAL ============ */
+      tl.from("#s4 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[3] + 0.1);
+      tl.from("#s4-printer", { y: 50, opacity: 0, duration: 0.5, ease: "power3.out" }, S[3] + 0.2);
+      tl.to("#s4-led", { opacity: 0.3, duration: 0.18, yoyo: true, repeat: 3 }, S[3] + 0.7);
+      tl.fromTo("#s4-print", { y: -170, scale: 0.96 }, { y: 40, scale: 1, duration: 0.9, ease: "power2.out" }, S[3] + 0.9);
+      tl.fromTo("#s4-sheen", { opacity: 0, x: -120 }, { opacity: 1, x: 120, duration: 0.5, ease: "power1.inOut" }, S[3] + 1.7);
+      tl.to("#s4-sheen", { opacity: 0, duration: 0.2 }, S[3] + 2.2);
+      tl.to("#s4-print", { rotation: 2, duration: 0.15, yoyo: true, repeat: 1, ease: "sine.inOut" }, S[3] + 1.85);
+      tl.from("#s4-head .ln:nth-child(1) .w", { scale: 1.3, opacity: 0, duration: 0.4, ease: "back.out(1.8)" }, S[3] + 2.0);
+      tl.from("#s4-head .ln:nth-child(2) .w", { scale: 1.3, opacity: 0, duration: 0.4, ease: "back.out(1.8)" }, S[3] + 2.25);
+      tl.to("#s4-print", { y: 30, duration: 1.4, ease: "sine.inOut" }, S[3] + 2.5);
+      tl.to("#s4 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[3] + 4.68);
+      tl.set("#s4 .scene-inner", { opacity: 0 }, 20.0);
+
+      /* ============ SCENE 5 — CUT ============ */
+      tl.from("#s5 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[4] + 0.1);
+      tl.from("#s5-trim", { y: 40, opacity: 0, duration: 0.5, ease: "power3.out" }, S[4] + 0.2);
+      tl.fromTo("#s5-blade", { rotation: -46 }, { rotation: -52, duration: 0.5, ease: "power1.out" }, S[4] + 0.7);
+      tl.to("#s5-blade", { rotation: 0, duration: 0.28, ease: "power4.in" }, S[4] + 1.4);
+      tl.to("#s5-blade", { rotation: -6, duration: 0.14, yoyo: true, repeat: 1, ease: "sine.out" }, S[4] + 1.68);
+      tl.to("#s5-offcut", { y: 210, rotation: 24, opacity: 0, duration: 0.7, ease: "power2.in" }, S[4] + 1.7);
+      tl.fromTo("#s5-trim .board", { boxShadow: "0 24px 50px rgba(0,0,0,0.5)" }, { boxShadow: "0 0 40px rgba(255,194,75,0.5)", duration: 0.1, yoyo: true, repeat: 1 }, S[4] + 1.44);
+      tl.from("#s5-head .ln:nth-child(1) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[4] + 1.9);
+      tl.from("#s5-head .ln:nth-child(2) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[4] + 2.1);
+      tl.to("#s5 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[4] + 4.68);
+      tl.set("#s5 .scene-inner", { opacity: 0 }, 25.0);
+
+      /* ============ SCENE 6 — BOARD ============ */
+      tl.from("#s6 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[5] + 0.1);
+      tl.from("#s6-grid .bt", { scale: 0.2, opacity: 0, y: 20, duration: 0.5, ease: "back.out(1.9)", stagger: 0.08 }, S[5] + 0.3);
+      tl.from("#s6-head .ln:nth-child(1) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[5] + 1.6);
+      tl.from("#s6-head .ln:nth-child(2) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[5] + 1.8);
+      tl.to("#s6-grid", { y: -14, duration: 1.8, ease: "sine.inOut" }, S[5] + 2.0);
+      tl.to("#s6 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[5] + 4.68);
+      tl.set("#s6 .scene-inner", { opacity: 0 }, 30.0);
+
+      /* ============ SCENE 7 — COLLECT ============ */
+      tl.from("#s7 .kicker", { y: 20, opacity: 0, duration: 0.45, ease: "power2.out" }, S[6] + 0.1);
+      tl.from("#s7-grid", { scale: 0.9, opacity: 0, duration: 0.5, ease: "power3.out" }, S[6] + 0.2);
+      tl.set("#s7-cursor", { opacity: 0, x: 360, y: 380 }, S[6] + 0.2);
+      tl.to("#s7-cursor", { opacity: 1, duration: 0.2 }, S[6] + 0.55);
+      tl.to("#s7-cursor", { x: 8, y: 40, duration: 0.7, ease: "power2.inOut" }, S[6] + 0.6);
+      tl.set("#s7-halo", { left: "50%", top: "50%", xPercent: -50, yPercent: -50, scale: 0.8 }, S[6] + 0.2);
+      tl.to("#s7-halo", { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out" }, S[6] + 1.2);
+      tl.to("#s7-cursor", { scale: 0.82, duration: 0.1, yoyo: true, repeat: 1 }, S[6] + 1.35);
+      tl.to("#s7-pick", { scale: 0.94, duration: 0.1, yoyo: true, repeat: 1 }, S[6] + 1.4);
+      tl.to("#s7-pick", { y: -120, scale: 1.16, duration: 0.6, ease: "power3.out" }, S[6] + 1.7);
+      tl.to("#s7-cursor", { y: "-=120", duration: 0.6, ease: "power3.out" }, S[6] + 1.7);
+      tl.to("#s7-halo", { opacity: 0, duration: 0.4 }, S[6] + 1.8);
+      tl.to("#s7-grid .mag:not(#s7-pick)", { opacity: 0.5, duration: 0.5 }, S[6] + 1.7);
+      tl.from("#s7-head .ln:nth-child(1) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[6] + 2.0);
+      tl.from("#s7-head .ln:nth-child(2) .w", { yPercent: 120, opacity: 0, duration: 0.5, ease: "power4.out" }, S[6] + 2.2);
+      tl.to("#s7 .scene-inner", { opacity: 0, y: -16, duration: 0.32, ease: "power2.in" }, S[6] + 4.68);
+      tl.set("#s7 .scene-inner", { opacity: 0 }, 35.0);
+
+      /* ============ SCENE 8 — PAYOFF ============ */
+      tl.from("#s8-fridge", { scale: 0.92, opacity: 0, duration: 0.6, ease: "power3.out" }, S[7] + 0.15);
+      tl.from("#s8-mag", { scale: 0.5, y: 60, opacity: 0, duration: 0.6, ease: "back.out(1.7)" }, S[7] + 0.3);
+      tl.to("#s8-mag", { rotation: 2.5, duration: 0.14, yoyo: true, repeat: 1, ease: "sine.inOut" }, S[7] + 0.95);
+      tl.from("#s8-cap .ln:nth-child(1) .w", { y: 26, opacity: 0, duration: 0.5, ease: "power3.out" }, S[7] + 1.1);
+      tl.from("#s8-cap .ln:nth-child(2) .w", { y: 26, opacity: 0, duration: 0.5, ease: "power3.out" }, S[7] + 1.35);
+      tl.to("#s8-mag", { y: -26, duration: 1.2, ease: "power2.inOut" }, S[7] + 1.5);
+      tl.from("#s8-lockup .wordmark", { y: 30, opacity: 0, duration: 0.55, ease: "power3.out" }, S[7] + 1.9);
+      tl.from("#s8-lockup .tagline", { y: 20, opacity: 0, duration: 0.5, ease: "power3.out" }, S[7] + 2.15);
+      tl.from("#s8-cta", { scale: 0.7, opacity: 0, duration: 0.5, ease: "back.out(1.8)" }, S[7] + 2.4);
+      tl.to("#s8-cta", { scale: 1.05, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, S[7] + 3.1);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
