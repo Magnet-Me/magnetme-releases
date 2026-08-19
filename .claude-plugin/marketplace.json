@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace-manifest.json",
+  "name": "magnetme-releases",
+  "owner": {
+    "name": "Magnet-Me",
+    "url": "https://github.com/Magnet-Me"
+  },
+  "description": "Plugins vendored into the Magnet-Me releases repository.",
+  "plugins": [
+    {
+      "name": "humanizer",
+      "source": "./humanizer",
+      "description": "Rewrite AI-sounding text so it reads naturally without changing what it says.",
+      "license": "MIT",
+      "keywords": ["writing", "editing", "ai-detection", "humanize", "prose", "style"]
+    }
+  ]
+}
