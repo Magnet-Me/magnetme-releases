@@ -13,3 +13,15 @@
 ruvector.db
 ruvector.db-shm
 ruvector.db-wal
+
+# Ruflo daemon / swarm runtime state (per-machine, regenerated on start)
+.claude-flow/daemon.pid
+.claude-flow/daemon.log
+.claude-flow/daemon-state.json
+.claude-flow/harness-active-policy.json
+.claude-flow/metrics/codebase-map.json
+.claude-flow/policy/
+.claude-flow/swarm/
+.claude/proven-config.json
+.claude/.proven-config-version
+.swarm/state.json
