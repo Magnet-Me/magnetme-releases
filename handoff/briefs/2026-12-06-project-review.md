@@ -1,6 +1,6 @@
 # Full project review: where is magnetme-releases up to?
 
-Status: New
+Status: Done
 Written by: Claude (chat), 6 Dec 2026
 Repo: magnetme-releases
 
@@ -35,4 +35,7 @@ Go through everything, not a quick pass:
 
 ## Log
 
-(Claude Code adds dated entries here)
+- 6 Dec 2026, Claude Code: Review done. Read-only apart from `handoff/`. No release was created, edited or deleted.
+  - Latest release is v1.4.6: Windows installer 1.4.6, Mac file still the 1.4.4 build.
+  - Found one open pull request and four branches that do not belong in this repo, plus one old draft release.
+  - Rewrote `STATUS.md`. Left for Haim: OK to close the pull request, delete the stray branches and delete the draft.
